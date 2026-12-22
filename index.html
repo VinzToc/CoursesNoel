@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Courses de Noël</title>
+<meta name="theme-color" content="#0c2b21">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light;--nuit:#0c2b21;--sapin:#14533c;--rouge:#b3202e;--or:#e8bd5a;--creme:#fdf8ee;--encre:#22302a;--gris:#68756e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1d6a4c,var(--nuit) 60%) fixed var(--nuit);color:var(--encre);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#neige{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+.page{max-width:620px;margin:auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+.guirlande{display:block;width:100%;height:42px}
+.ampoule{animation:clign 1.8s infinite alternate}.ampoule:nth-of-type(2n){animation-delay:.6s}.ampoule:nth-of-type(3n){animation-delay:1.2s}
+@keyframes clign{from{opacity:1}to{opacity:.35}}
+h1{font:700 2rem/1.1 Georgia,serif;color:var(--creme);text-align:center;margin:4px 0 2px}
+h1 span{color:var(--or)}
+.sous{color:#cfe3d8;text-align:center;margin:0 0 14px;font-size:.92rem}
+.bilan{position:sticky;top:env(safe-area-inset-top);z-index:5;background:linear-gradient(135deg,#c62f3c,#8d1420);color:#fff;border:2px solid var(--or);border-radius:20px;padding:12px 16px;box-shadow:0 8px 24px #0007}
+.chiffres{display:grid;grid-template-columns:1fr 1fr;text-align:center}
+.chiffres>div+div{border-left:1px dashed #ffffff66}
+.chiffres small{display:block;opacity:.85;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+.chiffres strong{font:700 1.75rem Georgia,serif;font-variant-numeric:tabular-nums}
+.barre{height:8px;background:#0004;border-radius:9px;overflow:hidden;margin:8px 0 4px}
+.barre i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--or),var(--or) 8px,#fff3cf 8px,#fff3cf 16px);transition:width .3s}
+#etat{font-size:.85rem;text-align:center}
+nav{display:flex;gap:8px;margin:14px 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px}
+nav button{flex:1;background:#ffffff1c;color:var(--creme);font-weight:600}
+nav button[aria-selected=true]{background:var(--or);color:var(--nuit)}
+.carte{background:var(--creme);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 6px 18px #0004}
+h2{font:700 1.15rem Georgia,serif;color:var(--sapin);margin:0 0 10px}
+input{font:inherit;width:100%;min-height:44px;border:1.5px solid #c9d3cc;border-radius:12px;padding:8px 12px;background:#fff;color:var(--encre)}
+input:focus,button:focus-visible{outline:3px solid var(--or);outline-offset:1px}
+label{font-size:.82rem;color:var(--gris);display:block;margin-bottom:3px}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pas{display:flex;gap:6px}.pas input{text-align:center;min-width:0}
+.pas button{background:var(--sapin);color:#fff;font-size:1.3rem;width:44px;flex:none;padding:0}
+.ajout{display:grid;grid-template-columns:1fr 70px auto;gap:8px}
+.principal{background:var(--sapin);color:#fff;font-weight:600}
+.puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.puces button{background:#fff;border:1.5px dashed var(--rouge);color:var(--rouge);min-height:36px;padding:4px 10px;font-size:.88rem}
+ul{list-style:none;margin:0;padding:0}
+li{padding:10px 0;border-bottom:1px dashed #cdbf9f}li:last-child{border:0}
+.ligne{display:flex;align-items:center;gap:8px}
+.nom{flex:1;font-weight:600;overflow-wrap:anywhere}
+.nom::before{content:"🎁 "}
+li.pris .nom::before{content:"✅ "}
+.suppr{background:none;color:var(--rouge);font-size:1.3rem;width:44px;padding:0}
+.qte{width:70px;flex:none;text-align:center}
+.saisie{display:grid;grid-template-columns:80px 1fr 96px;gap:8px;align-items:end;margin-top:6px}
+.saisie output{display:flex;align-items:center;justify-content:flex-end;min-height:44px;font-weight:700;color:var(--sapin);font-variant-numeric:tabular-nums}
+li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
+.vide{text-align:center;color:var(--gris);padding:8px}
+.vide svg{width:70px}
+.actions{display:grid;gap:8px}
+.export{background:var(--or);color:var(--nuit);font-weight:700}
+.secondaire{background:#fff;border:1.5px solid var(--sapin);color:var(--sapin)}
+.info{margin:0 0 10px;font-size:.9rem;color:var(--gris);overflow-wrap:anywhere}
+.discret{background:none;color:var(--creme);text-decoration:underline}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--encre);color:#fff;border-radius:12px;padding:8px 14px;display:flex;gap:10px;align-items:center;z-index:20;width:max-content;max-width:92vw}
+#toast button{background:var(--or);color:var(--nuit);min-height:34px;padding:2px 10px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.ampoule{animation:none}#neige{display:none}.barre i{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="neige" aria-hidden="true"></canvas>
+<div class="page">
+<svg class="guirlande" viewBox="0 0 600 42" preserveAspectRatio="none" aria-hidden="true"></svg>
+<h1>🎄 Courses de <span>Noël</span></h1>
+<p class="sous">Le total et la part de chacun, en direct</p>
+
+<section class="bilan" aria-live="polite">
+  <div class="chiffres">
+    <div><small>Total</small><strong id="total"></strong></div>
+    <div><small>Par personne</small><strong id="part"></strong></div>
+  </div>
+  <div class="barre"><i id="jauge"></i></div>
+  <div id="etat"></div>
+</section>
+
+<nav role="tablist">
+  <button role="tab" id="oPrep">📝 Ma liste</button>
+  <button role="tab" id="oMag">🛒 En magasin</button>
+</nav>
+
+<div id="prep">
+  <div class="carte deux">
+    <div><label for="personnes">Personnes attendues</label>
+      <div class="pas"><button id="moins" aria-label="Retirer une personne">−</button><input id="personnes" inputmode="numeric"><button id="plus" aria-label="Ajouter une personne">+</button></div></div>
+    <div><label for="budget">Budget en € (facultatif)</label><input id="budget" inputmode="decimal" placeholder="ex. 250"></div>
+  </div>
+</div>
+
+<div class="carte">
+  <h2 id="titreListe"></h2>
+  <form class="ajout" id="ajout">
+    <input id="nom" placeholder="Ajouter un produit" aria-label="Produit" maxlength="80" autocomplete="off">
+    <input id="qte" value="1" inputmode="decimal" aria-label="Quantité" style="text-align:center">
+    <button class="principal">Ajouter</button>
+  </form>
+  <div class="puces" id="puces"></div>
+  <ul id="liste"></ul>
+  <div class="vide" id="vide">
+    <svg viewBox="0 0 60 70" aria-hidden="true"><path fill="#14533c" d="M30 8 46 30H39L51 46H43L55 60H5L17 46H9L21 30H14Z"/><path fill="#7a4a21" d="M26 60h8v8h-8z"/><path fill="#e8bd5a" d="m30 0 3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/><g fill="#b3202e"><circle cx="24" cy="40" r="3"/><circle cx="37" cy="52" r="3"/><circle cx="33" cy="25" r="3"/></g></svg>
+    <p>Votre liste est vide.<br>Ajoutez un produit ou touchez une suggestion.</p>
+  </div>
+</div>
+
+<div class="carte">
+  <h2>💾 Sauvegarde .json</h2>
+  <p id="infoFichier" class="info" aria-live="polite"></p>
+  <div class="actions">
+    <button class="principal" id="lier" hidden>Créer mon fichier de sauvegarde</button>
+    <button class="export" id="reactiver" hidden>Réactiver l’enregistrement automatique</button>
+    <button class="secondaire" id="telecharger">Télécharger une copie .json</button>
+    <button class="secondaire" id="ouvrir">Reprendre une sauvegarde .json</button>
+    <input type="file" id="choix" accept=".json,application/json" hidden>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="principal" id="aller">Partir faire les courses 🛒</button>
+  <button class="export" id="exporter">📊 Exporter en Excel (.xlsx)</button>
+  <button class="discret" id="raz">Nouvelle liste</button>
+</div>
+</div>
+<div id="toast" role="status" hidden><span></span><button hidden>Annuler</button></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const CLE='courses-noel-v1';
+const SUGG=['Dinde','Foie gras','Saumon fumé','Huîtres','Champagne','Bûche','Chocolats','Clémentines','Marrons','Pain'];
+let S={personnes:6,budget:null,items:[],onglet:'prep'};
+let neuf=true; /* aucune donnée locale au démarrage */
+try{const d=JSON.parse(localStorage.getItem(CLE));if(d&&Array.isArray(d.items)){S={...S,...d};neuf=false}}catch(e){}
+const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}planifier()};
+const euro=c=>(c/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+/* accepte "3,50", "3.50", "1 234,5 €" ; renvoie null si vide ou invalide */
+const nombre=t=>{t=String(t).replace(/[\s€]/g,'').replace(',','.');return /^(\d+\.?\d*|\.\d+)$/.test(t)?+t:null};
+const fr=n=>n==null?'':String(n).replace('.',',');
+const montant=i=>i.prix==null?0:Math.round(i.prix*i.qte);
+const total=()=>S.items.reduce((a,i)=>a+montant(i),0);
+
+function bilan(){
+  const t=total(),n=S.items.length,p=S.items.filter(i=>i.prix!=null).length;
+  $('#total').textContent=euro(t);
+  $('#part').textContent=euro(Math.round(t/S.personnes));
+  let txt=`${p}/${n} produit${n>1?'s':''} · ${S.personnes} personne${S.personnes>1?'s':''}`,ratio=n?p/n:0;
+  if(S.budget){ratio=t/S.budget;txt+=t>S.budget?` · ⚠️ budget dépassé de ${euro(t-S.budget)}`:` · reste ${euro(S.budget-t)}`}
+  $('#jauge').style.width=Math.min(1,ratio)*100+'%';
+  $('#etat').textContent=txt;
+}
+function el(tag,props){return Object.assign(document.createElement(tag),props)}
+function rendre(){
+  const mag=S.onglet==='mag';
+  $('#oPrep').setAttribute('aria-selected',!mag);$('#oMag').setAttribute('aria-selected',mag);
+  $('#prep').hidden=mag;$('#aller').hidden=mag||!S.items.length;$('#puces').hidden=mag;
+  $('#titreListe').textContent=mag?'Saisissez les prix':'Liste de courses';
+  $('#vide').hidden=!!S.items.length;
+  $('#puces').replaceChildren(...SUGG.filter(s=>!S.items.some(i=>i.nom.toLowerCase()===s.toLowerCase()))
+    .map(s=>el('button',{type:'button',textContent:'+ '+s,onclick:()=>ajouter(s,1)})));
+  $('#liste').replaceChildren(...S.items.map(i=>ligne(i,mag)));
+  bilan();
+}
+function champQte(i,apres){
+  const q=el('input',{value:fr(i.qte),inputMode:'decimal',className:'qte',ariaLabel:'Quantité de '+i.nom});
+  q.oninput=()=>{const v=nombre(q.value);if(v>0){i.qte=v;sauver();apres()}};
+  q.onchange=()=>q.value=fr(i.qte);
+  return q;
+}
+function ligne(i,mag){
+  const li=el('li',{className:mag&&i.prix!=null?'pris':''});
+  const haut=el('div',{className:'ligne'});
+  haut.append(el('span',{className:'nom',textContent:i.nom}));
+  haut.append(el('button',{className:'suppr',textContent:'×',ariaLabel:'Supprimer '+i.nom,onclick:()=>supprimer(i)}));
+  li.append(haut);
+  if(!mag){haut.insertBefore(champQte(i,bilan),haut.lastChild);return li}
+  const s=el('div',{className:'saisie'}),sortie=el('output'),
+    prix=el('input',{inputMode:'decimal',placeholder:'0,00',value:i.prix==null?'':(i.prix/100).toFixed(2).replace('.',','),enterKeyHint:'next'});
+  const maj=()=>{sortie.textContent=i.prix==null?'—':euro(montant(i));li.className=i.prix==null?'':'pris';bilan()};
+  prix.oninput=()=>{const v=nombre(prix.value);i.prix=v==null?null:Math.round(v*100);prix.setAttribute('aria-invalid',v==null&&prix.value!=='');sauver();maj()};
+  prix.onkeydown=e=>{if(e.key==='Enter'){const t=[...document.querySelectorAll('[data-prix]')];(t[t.indexOf(prix)+1]||prix).focus();if(t.at(-1)===prix)prix.blur()}};
+  prix.dataset.prix='';
+  const boite=(txt,c)=>{const d=el('div'),l=el('label',{textContent:txt});l.append(c);d.append(l);return d};
+  s.append(boite('Quantité',champQte(i,maj)),boite('Prix unitaire €',prix),sortie);
+  s.querySelector('.qte').style.width='100%';
+  li.append(s);maj();return li;
+}
+function ajouter(nom,qte){
+  S.items.push({id:Date.now()+Math.random(),nom,qte,prix:null});sauver();rendre();
+}
+let minuterie;
+function toast(msg,annuler){
+  const t=$('#toast'),b=t.querySelector('button');
+  t.querySelector('span').textContent=msg;t.hidden=false;b.hidden=!annuler;
+  b.onclick=()=>{annuler();t.hidden=true};
+  clearTimeout(minuterie);minuterie=setTimeout(()=>t.hidden=true,6000);
+}
+function supprimer(i){
+  const k=S.items.indexOf(i);S.items.splice(k,1);sauver();rendre();
+  toast(i.nom+' supprimé',()=>{S.items.splice(k,0,i);sauver();rendre()});
+}
+$('#ajout').onsubmit=e=>{e.preventDefault();const n=$('#nom').value.trim();if(!n){$('#nom').focus();return}
+  ajouter(n,nombre($('#qte').value)||1);$('#nom').value='';$('#qte').value='1';$('#nom').focus()};
+const personnes=v=>{S.personnes=Math.min(999,Math.max(1,Math.round(v)||1));$('#personnes').value=S.personnes;sauver();bilan()};
+$('#moins').onclick=()=>personnes(S.personnes-1);$('#plus').onclick=()=>personnes(S.personnes+1);
+$('#personnes').oninput=e=>{const v=nombre(e.target.value);if(v>=1){S.personnes=Math.min(999,Math.round(v));sauver();bilan()}};
+$('#personnes').onchange=e=>personnes(nombre(e.target.value)??S.personnes);
+$('#budget').oninput=e=>{const v=nombre(e.target.value);S.budget=v?Math.round(v*100):null;sauver();bilan()};
+const aller=o=>{S.onglet=o;sauver();rendre();scrollTo(0,0)};
+$('#oPrep').onclick=()=>aller('prep');$('#oMag').onclick=$('#aller').onclick=()=>aller('mag');
+let armer;
+$('#raz').onclick=()=>{const b=$('#raz');
+  if(!armer){b.textContent='Toucher encore pour tout effacer';armer=setTimeout(()=>{armer=null;b.textContent='Nouvelle liste'},4000);return}
+  clearTimeout(armer);armer=null;b.textContent='Nouvelle liste';
+  const avant=S.items;S.items=[];S.onglet='prep';sauver();rendre();toast('Liste effacée',()=>{S.items=avant;sauver();rendre()})};
+
+/* ---------- Sauvegarde .json sur l'appareil ---------- */
+const AUTO=!window.claude&&'showSaveFilePicker' in window;
+const TYPES=[{description:'Sauvegarde JSON',accept:{'application/json':['.json']}}];
+let fichierLie=null,actif=false,attente,file=Promise.resolve(),dernier='';
+const enJson=()=>JSON.stringify({application:'courses-noel',version:1,personnes:S.personnes,budget:S.budget,items:S.items},null,2);
+/* prix et budget en centimes ; on ne garde que des valeurs valides */
+function lire(texte){
+  const d=JSON.parse(texte),ent=v=>Number.isFinite(v)&&v>=0?Math.round(v):null;
+  if(!d||d.application!=='courses-noel'||!Array.isArray(d.items))throw new Error('format');
+  return {personnes:Math.min(999,Math.max(1,ent(d.personnes)||1)),budget:ent(d.budget)||null,
+    items:d.items.filter(i=>i&&typeof i.nom==='string').map((i,k)=>({id:Date.now()+k,nom:i.nom.slice(0,80),qte:i.qte>0&&Number.isFinite(i.qte)?i.qte:1,prix:ent(i.prix)}))};
+}
+function appliquer(d){
+  S={...S,...d};$('#personnes').value=S.personnes;$('#budget').value=S.budget?fr(S.budget/100):'';sauver();rendre();
+}
+function etatFichier(msg){
+  $('#lier').hidden=!AUTO;$('#reactiver').hidden=!(fichierLie&&!actif);
+  $('#lier').textContent=fichierLie?'Changer de fichier de sauvegarde':'Créer mon fichier de sauvegarde';
+  $('#infoFichier').textContent=msg||(actif?`✅ Enregistrement automatique dans « ${fichierLie.name} »${dernier?' à '+dernier:''}.`
+    :fichierLie?`⏸️ « ${fichierLie.name} » attend votre autorisation.`
+    :AUTO?'Créez un fichier : il sera mis à jour à chaque modification.'
+    :'Ce navigateur ne permet pas la mise à jour automatique d’un fichier. La liste reste enregistrée sur cet appareil ; téléchargez une copie .json pour la conserver.');
+}
+function ecrire(){
+  clearTimeout(attente);attente=null;
+  if(!actif)return;
+  file=file.then(async()=>{
+    const w=await fichierLie.createWritable();await w.write(enJson());await w.close();
+    dernier=new Date().toLocaleTimeString('fr-FR');etatFichier();
+  }).catch(()=>{actif=false;etatFichier('⚠️ Écriture impossible dans le fichier. Réactivez ou choisissez-en un autre.')});
+}
+function planifier(){if(actif){clearTimeout(attente);attente=setTimeout(ecrire,400)}}
+addEventListener('visibilitychange',()=>{if(document.hidden&&attente)ecrire()});
+/* le lien vers le fichier est conservé dans IndexedDB */
+const base=(mode,action)=>new Promise((ok,ko)=>{const o=indexedDB.open('courses-noel',1);
+  o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>ko(o.error);
+  o.onsuccess=()=>{const t=o.result.transaction('k',mode),r=action(t.objectStore('k'));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onerror=()=>ko(t.error)}});
+async function lier(h){
+  fichierLie=h;actif=true;dernier='';
+  try{await base('readwrite',s=>s.put(h,'fichier'))}catch(e){}
+  ecrire();etatFichier();
+}
+async function reprendreFichier(){
+  if(neuf){try{const t=await(await fichierLie.getFile()).text();if(t){appliquer(lire(t));neuf=false}}catch(e){actif=false;etatFichier('⚠️ Fichier illisible : il n’a pas été modifié.');return}}
+  ecrire();etatFichier();
+}
+$('#lier').onclick=async()=>{
+  try{await lier(await showSaveFilePicker({suggestedName:'courses-noel.json',types:TYPES}))}catch(e){if(e.name!=='AbortError')toast('Impossible de créer le fichier')}
+};
+$('#reactiver').onclick=async()=>{
+  if(await fichierLie.requestPermission({mode:'readwrite'})==='granted'){actif=true;await reprendreFichier()}
+};
+function reprendre(d,h){
+  const avant={personnes:S.personnes,budget:S.budget,items:S.items};
+  actif=false;appliquer(d);
+  toast('Sauvegarde reprise',()=>appliquer(avant));
+  etatFichier();
+}
+$('#ouvrir').onclick=async()=>{
+  if(!AUTO){$('#choix').click();return}
+  try{
+    const[h]=await showOpenFilePicker({types:TYPES});
+    const d=lire(await(await h.getFile()).text());
+    const ok=await h.requestPermission({mode:'readwrite'})==='granted';
+    reprendre(d);
+    if(ok)await lier(h);
+  }catch(e){if(e.name!=='AbortError')toast('Ce fichier n’est pas une sauvegarde valide')}
+};
+$('#choix').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{reprendre(lire(await f.text()))}catch(err){toast('Ce fichier n’est pas une sauvegarde valide')}
+};
+$('#telecharger').onclick=()=>enregistrer(new Blob([enJson()],{type:'application/json'}),'courses-noel.json','Copie .json prête');
+async function demarrer(){
+  if(AUTO){try{
+    const h=await base('readonly',s=>s.get('fichier'));
+    if(h){fichierLie=h;actif=await h.queryPermission({mode:'readwrite'})==='granted';if(actif)await reprendreFichier()}
+  }catch(e){}}
+  etatFichier();
+}
+
+/* ---------- Export XLSX (sans dépendance : XML + zip non compressé) ---------- */
+const xml=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const txt=(r,v,s=0)=>`<c r="${r}" s="${s}" t="inlineStr"><is><t>${xml(v)}</t></is></c>`;
+const num=(r,v,s=0,f)=>`<c r="${r}" s="${s}">${f?`<f>${f}</f>`:''}${v==null?'':`<v>${v}</v>`}</c>`;
+function feuille(){
+  const rows=[],r=(n,c,h)=>rows.push(`<row r="${n}"${h?` ht="${h}" customHeight="1"`:''}>${c}</row>`);
+  r(1,txt('A1','🎄 Courses de Noël',1),30);
+  r(2,txt('A2','Liste du '+new Date().toLocaleDateString('fr-FR')));
+  r(4,['Produit','Quantité','Prix unitaire','Total','Statut'].map((h,k)=>txt('ABCDE'[k]+4,h,2)).join(''),22);
+  let n=5;
+  for(const i of S.items){
+    const ok=i.prix!=null;
+    r(n,txt('A'+n,i.nom,3)+num('B'+n,i.qte,3)+num('C'+n,ok?i.prix/100:null,4)
+      +(ok?num('D'+n,montant(i)/100,4,`ROUND(B${n}*C${n},2)`):txt('D'+n,'',4))+txt('E'+n,ok?'Acheté':'Non acheté',3));
+    n++;
+  }
+  const fin=n-1,t=total()/100,lt=n+1,lp=n+2,lpp=n+3;
+  r(lt,txt('A'+lt,'TOTAL',5)+num('D'+lt,t,6,fin>=5?`SUM(D5:D${fin})`:null));
+  r(lp,txt('A'+lp,'Nombre de personnes',3)+num('D'+lp,S.personnes,3));
+  r(lpp,txt('A'+lpp,'PRIX PAR PERSONNE',5)+num('D'+lpp,Math.round(total()/S.personnes)/100,6,`ROUND(D${lt}/D${lp},2)`));
+  if(S.budget){const b=n+4;r(b,txt('A'+b,'Budget',3)+num('D'+b,S.budget/100,4));r(b+1,txt('A'+(b+1),'Reste sur le budget',3)+num('D'+(b+1),(S.budget-total())/100,4,`D${b}-D${lt}`))}
+  return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="36" customWidth="1"/><col min="2" max="2" width="11" customWidth="1"/><col min="3" max="4" width="16" customWidth="1"/><col min="5" max="5" width="14" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><mergeCells count="1"><mergeCell ref="A1:E1"/></mergeCells><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToHeight="0"/></worksheet>`;
+}
+function xlsx(){
+  const M='http://schemas.openxmlformats.org/',R=M+'officeDocument/2006/relationships',T='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`;
+  const font=(c,sz=11,b='')=>`<font>${b}<sz val="${sz}"/><color rgb="FF${c}"/><name val="Calibri"/></font>`;
+  const xf=(n,f,fi,bd,al='')=>`<xf numFmtId="${n}" fontId="${f}" fillId="${fi}" borderId="${bd}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1">${al}</xf>`;
+  const c='<alignment horizontal="center" vertical="center"/>';
+  return zip({
+    '[Content_Types].xml':`<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${T}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${T}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${T}styles+xml"/></Types>`,
+    '_rels/.rels':`<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml':`<workbook xmlns="${M}spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="Courses de Noël" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>`,
+    'xl/_rels/workbook.xml.rels':`<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml':`<styleSheet xmlns="${M}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/></numFmts><fonts count="5">${font('22302A')}${font('FFFFFF',18,'<b/>')}${font('FFFFFF',11,'<b/>')}${font('B3202E',12,'<b/>')}${font('22302A')}</fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('B3202E')}${fill('14533C')}${fill('FBE9B7')}</fills><borders count="2"><border/><border><bottom style="hair"><color rgb="FFB9A77F"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="7">${xf(0,0,0,0)}${xf(0,1,2,0,c)}${xf(0,2,3,0,c)}${xf(0,0,0,1)}${xf(164,0,0,1)}${xf(0,3,4,0)}${xf(164,3,4,0)}</cellXfs></styleSheet>`,
+    'xl/worksheets/sheet1.xml':feuille()
+  });
+}
+function crc32(b){let c=-1;for(const x of b){c^=x;for(let k=0;k<8;k++)c=(c>>>1)^(0xEDB88320&-(c&1))}return(c^-1)>>>0}
+function zip(files){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  const bloc=(n,champs)=>{const v=new DataView(new ArrayBuffer(n));let p=0;for(const[t,x]of champs){t===2?v.setUint16(p,x,true):v.setUint32(p,x,true);p+=t}return new Uint8Array(v.buffer)};
+  for(const[nom,contenu]of Object.entries(files)){
+    const n=enc.encode(nom),d=enc.encode(contenu),c=crc32(d);
+    const commun=[[2,20],[2,0x800],[2,0],[2,0],[2,0x21],[4,c],[4,d.length],[4,d.length],[2,n.length],[2,0]];
+    parts.push(bloc(30,[[4,0x04034b50],...commun]),n,d);
+    central.push(bloc(46,[[4,0x02014b50],[2,20],...commun,[2,0],[2,0],[2,0],[4,0],[4,off]]),n);
+    off+=30+n.length+d.length;
+  }
+  const taille=central.reduce((a,x)=>a+x.length,0),k=central.length/2;
+  return new Blob([...parts,...central,bloc(22,[[4,0x06054b50],[2,0],[2,0],[2,k],[2,k],[4,taille],[4,off],[2,0]])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+let dl=null;
+if(window.claude?.use)window.claude.use('downloads').then(d=>dl=d).catch(()=>{});
+$('#exporter').onclick=async()=>{
+  if(!S.items.length){toast('Ajoutez au moins un produit avant d’exporter');return}
+  enregistrer(xlsx(),'courses-de-noel.xlsx','Fichier Excel prêt 🎁');
+};
+async function enregistrer(fichier,nom,message){
+  try{
+    if(dl){await dl.save({filename:nom,data:fichier})}
+    else{const a=el('a',{href:URL.createObjectURL(fichier),download:nom});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+    toast(message);
+  }catch(e){toast('Enregistrement non effectué')}
+}
+
+/* ---------- Décorations ---------- */
+(()=>{const g=$('.guirlande'),col=['#e8bd5a','#e0414f','#5cc8e8','#7ddc8a'];
+  let h='<path d="M0 4Q50 30 100 4T200 4T300 4T400 4T500 4T600 4" fill="none" stroke="#9fc4ae" stroke-width="2"/>';
+  for(let k=0;k<12;k++){const x=25+k*50;h+=`<g class="ampoule"><rect x="${x-3}" y="${k%2?15:15}" width="6" height="6" fill="#c9a24a"/><ellipse cx="${x}" cy="28" rx="6" ry="9" fill="${col[k%4]}"/></g>`}
+  g.innerHTML=h})();
+(()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=$('#neige'),x=c.getContext('2d');let w,h;
+  const taille=()=>{w=c.width=innerWidth;h=c.height=innerHeight};taille();addEventListener('resize',taille);
+  const f=Array.from({length:45},()=>({x:Math.random()*w,y:Math.random()*h,r:1+Math.random()*2.5,v:.25+Math.random()*.6,p:Math.random()*6}));
+  (function boucle(){x.clearRect(0,0,w,h);x.fillStyle='#ffffffb0';
+    for(const n of f){n.y+=n.v;n.p+=.01;n.x+=Math.sin(n.p)*.3;if(n.y>h){n.y=-5;n.x=Math.random()*w}x.beginPath();x.arc(n.x,n.y,n.r,0,7);x.fill()}
+    requestAnimationFrame(boucle)})()})();
+
+$('#personnes').value=S.personnes;
+if(S.budget)$('#budget').value=fr(S.budget/100);
+rendre();
+demarrer();
+if('serviceWorker' in navigator && !window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
