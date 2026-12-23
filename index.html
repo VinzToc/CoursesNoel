@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1d6a4c,var(--nuit) 60%) fixed var(--nuit);color:var(--encre);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #neige{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
-.page{max-width:620px;margin:auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+.page{max-width:1200px;margin:auto;padding:0 clamp(6px,2vw,24px) calc(40px + env(safe-area-inset-bottom))}
 .guirlande{display:block;width:100%;height:42px}
 .ampoule{animation:clign 1.8s infinite alternate}.ampoule:nth-of-type(2n){animation-delay:.6s}.ampoule:nth-of-type(3n){animation-delay:1.2s}
 @keyframes clign{from{opacity:1}to{opacity:.35}}
@@ -32,7 +32,7 @@ nav{display:flex;gap:8px;margin:14px 0}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px}
 nav button{flex:1;background:#ffffff1c;color:var(--creme);font-weight:600}
 nav button[aria-selected=true]{background:var(--or);color:var(--nuit)}
-.carte{background:var(--creme);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 6px 18px #0004}
+.carte{background:var(--creme);border-radius:18px;padding:14px 12px;margin-bottom:12px;box-shadow:0 6px 18px #0004}
 h2{font:700 1.15rem Georgia,serif;color:var(--sapin);margin:0 0 10px}
 input{font:inherit;width:100%;min-height:44px;border:1.5px solid #c9d3cc;border-radius:12px;padding:8px 12px;background:#fff;color:var(--encre)}
 input:focus,button:focus-visible{outline:3px solid var(--or);outline-offset:1px}
