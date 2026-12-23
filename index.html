@@ -20,6 +20,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1d6a4
 h1{font:700 2rem/1.1 Georgia,serif;color:var(--creme);text-align:center;margin:4px 0 2px}
 h1 span{color:var(--or)}
 .sous{color:#cfe3d8;text-align:center;margin:0 0 14px;font-size:.92rem}
+.reglages{margin-top:14px}
 .bilan{position:sticky;top:env(safe-area-inset-top);z-index:5;background:linear-gradient(135deg,#c62f3c,#8d1420);color:#fff;border:2px solid var(--or);border-radius:20px;padding:12px 16px;box-shadow:0 8px 24px #0007}
 .chiffres{display:grid;grid-template-columns:1fr 1fr;text-align:center}
 .chiffres>div+div{border-left:1px dashed #ffffff66}
@@ -28,10 +29,7 @@ h1 span{color:var(--or)}
 .barre{height:8px;background:#0004;border-radius:9px;overflow:hidden;margin:8px 0 4px}
 .barre i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--or),var(--or) 8px,#fff3cf 8px,#fff3cf 16px);transition:width .3s}
 #etat{font-size:.85rem;text-align:center}
-nav{display:flex;gap:8px;margin:14px 0}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px}
-nav button{flex:1;background:#ffffff1c;color:var(--creme);font-weight:600}
-nav button[aria-selected=true]{background:var(--or);color:var(--nuit)}
 .carte{background:var(--creme);border-radius:18px;padding:14px 12px;margin-bottom:12px;box-shadow:0 6px 18px #0004}
 h2{font:700 1.15rem Georgia,serif;color:var(--sapin);margin:0 0 10px}
 input,select{font:inherit;width:100%;min-height:44px;border:1.5px solid #c9d3cc;border-radius:12px;padding:8px 12px;background:#fff;color:var(--encre)}
@@ -44,7 +42,7 @@ label{font-size:.82rem;color:var(--gris);display:block;margin-bottom:3px}
 .principal{background:var(--sapin);color:#fff;font-weight:600}
 .ajout select{grid-column:1/-1}
 li.titre{display:flex;justify-content:space-between;gap:8px;border-bottom:2px solid var(--or);padding:16px 0 4px;font:700 1.05rem Georgia,serif;color:var(--rouge)}
-li select{margin-top:6px;width:auto;min-height:38px;padding:4px 8px;font-size:.9rem}
+li select{width:auto;flex:none;min-height:38px;padding:4px 6px;font-size:.85rem}
 .puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .puces button{background:#fff;border:1.5px dashed var(--rouge);color:var(--rouge);min-height:36px;padding:4px 10px;font-size:.88rem}
 ul{list-style:none;margin:0;padding:0}
@@ -54,7 +52,7 @@ li{padding:10px 0;border-bottom:1px dashed #cdbf9f}li:last-child{border:0}
 .nom::before{content:"🎁 "}
 li.pris .nom::before{content:"✅ "}
 .suppr{background:none;color:var(--rouge);font-size:1.3rem;width:44px;padding:0}
-.qte{width:70px;flex:none;text-align:center}
+.qte{text-align:center}
 .saisie{display:grid;grid-template-columns:80px 1fr 96px;gap:8px;align-items:end;margin-top:6px}
 .saisie output{display:flex;align-items:center;justify-content:flex-end;min-height:44px;font-weight:700;color:var(--sapin);font-variant-numeric:tabular-nums}
 li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
@@ -87,21 +85,14 @@ li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
   <div id="etat"></div>
 </section>
 
-<nav role="tablist">
-  <button role="tab" id="oPrep">📝 Ma liste</button>
-  <button role="tab" id="oMag">🛒 En magasin</button>
-</nav>
-
-<div id="prep">
-  <div class="carte deux">
+<div class="carte deux reglages">
     <div><label for="personnes">Personnes attendues</label>
       <div class="pas"><button id="moins" aria-label="Retirer une personne">−</button><input id="personnes" inputmode="numeric"><button id="plus" aria-label="Ajouter une personne">+</button></div></div>
     <div><label for="budget">Budget en € (facultatif)</label><input id="budget" inputmode="decimal" placeholder="ex. 250"></div>
-  </div>
 </div>
 
 <div class="carte">
-  <h2 id="titreListe"></h2>
+  <h2>🛒 Achats de Noël</h2>
   <form class="ajout" id="ajout">
     <input id="nom" placeholder="Ajouter un produit" aria-label="Produit" maxlength="80" autocomplete="off">
     <input id="qte" value="1" inputmode="decimal" aria-label="Quantité" style="text-align:center">
@@ -129,7 +120,6 @@ li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
 </div>
 
 <div class="actions">
-  <button class="principal" id="aller">Partir faire les courses 🛒</button>
   <button class="export" id="exporter">📊 Exporter en Excel (.xlsx)</button>
   <button class="discret" id="raz">Nouvelle liste</button>
 </div>
@@ -144,7 +134,7 @@ const CATS=['🥂 Apéro','🦪 Entrée','🍗 Plat','🧀 Fromage','🍰 Desser
 const NOMS=CATS.map(c=>c.slice(c.indexOf(' ')+1));
 const categorie=c=>NOMS.includes(c)?c:'Autre';
 const SUGG={'Dinde':'Plat','Foie gras':'Entrée','Saumon fumé':'Entrée','Huîtres':'Entrée','Champagne':'Boissons','Bûche':'Dessert','Chocolats':'Dessert','Clémentines':'Dessert','Marrons':'Plat','Pain':'Autre'};
-let S={personnes:6,budget:null,items:[],onglet:'prep'};
+let S={personnes:6,budget:null,items:[]};
 let neuf=true; /* aucune donnée locale au démarrage */
 try{const d=JSON.parse(localStorage.getItem(CLE));if(d&&Array.isArray(d.items)){S={...S,...d};neuf=false}}catch(e){}
 const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}planifier()};
@@ -167,10 +157,6 @@ function bilan(){
 }
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function rendre(){
-  const mag=S.onglet==='mag';
-  $('#oPrep').setAttribute('aria-selected',!mag);$('#oMag').setAttribute('aria-selected',mag);
-  $('#prep').hidden=mag;$('#aller').hidden=mag||!S.items.length;$('#puces').hidden=mag;
-  $('#titreListe').textContent=mag?'Saisissez les prix':'Liste de courses';
   $('#vide').hidden=!!S.items.length;
   $('#puces').replaceChildren(...Object.keys(SUGG).filter(s=>!S.items.some(i=>i.nom.toLowerCase()===s.toLowerCase()))
     .map(s=>el('button',{type:'button',textContent:'+ '+s,onclick:()=>ajouter(s,1,SUGG[s])})));
@@ -179,7 +165,7 @@ function rendre(){
     if(!groupe.length)return [];
     const titre=el('li',{className:'titre'}),somme=el('span');
     somme.dataset.cat=c;titre.append(el('span',{textContent:CATS[k]}),somme);
-    return [titre,...groupe.map(i=>ligne(i,mag))];
+    return [titre,...groupe.map(ligne)];
   }));
   bilan();
 }
@@ -191,18 +177,14 @@ function champQte(i,apres){
   q.onchange=()=>q.value=fr(i.qte);
   return q;
 }
-function ligne(i,mag){
-  const li=el('li',{className:mag&&i.prix!=null?'pris':''});
-  const haut=el('div',{className:'ligne'});
-  haut.append(el('span',{className:'nom',textContent:i.nom}));
-  haut.append(el('button',{className:'suppr',textContent:'×',ariaLabel:'Supprimer '+i.nom,onclick:()=>supprimer(i)}));
+function ligne(i){
+  const li=el('li'),haut=el('div',{className:'ligne'});
+  const c=el('select',{ariaLabel:'Catégorie de '+i.nom});
+  c.append(...choixCat());c.value=categorie(i.cat);
+  c.onchange=()=>{i.cat=c.value;sauver();rendre()};
+  haut.append(el('span',{className:'nom',textContent:i.nom}),c,
+    el('button',{className:'suppr',textContent:'×',ariaLabel:'Supprimer '+i.nom,onclick:()=>supprimer(i)}));
   li.append(haut);
-  if(!mag){
-    haut.insertBefore(champQte(i,bilan),haut.lastChild);
-    const c=el('select',{ariaLabel:'Catégorie de '+i.nom});
-    c.append(...choixCat());c.value=categorie(i.cat);
-    c.onchange=()=>{i.cat=c.value;sauver();rendre()};
-    li.append(c);return li}
   const s=el('div',{className:'saisie'}),sortie=el('output'),
     prix=el('input',{inputMode:'decimal',placeholder:'0,00',value:i.prix==null?'':(i.prix/100).toFixed(2).replace('.',','),enterKeyHint:'next'});
   const maj=()=>{sortie.textContent=i.prix==null?'—':euro(montant(i));li.className=i.prix==null?'':'pris';bilan()};
@@ -211,7 +193,6 @@ function ligne(i,mag){
   prix.dataset.prix='';
   const boite=(txt,c)=>{const d=el('div'),l=el('label',{textContent:txt});l.append(c);d.append(l);return d};
   s.append(boite('Quantité',champQte(i,maj)),boite('Prix unitaire €',prix),sortie);
-  s.querySelector('.qte').style.width='100%';
   li.append(s);maj();return li;
 }
 function ajouter(nom,qte,cat){
@@ -235,13 +216,11 @@ $('#moins').onclick=()=>personnes(S.personnes-1);$('#plus').onclick=()=>personne
 $('#personnes').oninput=e=>{const v=nombre(e.target.value);if(v>=1){S.personnes=Math.min(999,Math.round(v));sauver();bilan()}};
 $('#personnes').onchange=e=>personnes(nombre(e.target.value)??S.personnes);
 $('#budget').oninput=e=>{const v=nombre(e.target.value);S.budget=v?Math.round(v*100):null;sauver();bilan()};
-const aller=o=>{S.onglet=o;sauver();rendre();scrollTo(0,0)};
-$('#oPrep').onclick=()=>aller('prep');$('#oMag').onclick=$('#aller').onclick=()=>aller('mag');
 let armer;
 $('#raz').onclick=()=>{const b=$('#raz');
   if(!armer){b.textContent='Toucher encore pour tout effacer';armer=setTimeout(()=>{armer=null;b.textContent='Nouvelle liste'},4000);return}
   clearTimeout(armer);armer=null;b.textContent='Nouvelle liste';
-  const avant=S.items;S.items=[];S.onglet='prep';sauver();rendre();toast('Liste effacée',()=>{S.items=avant;sauver();rendre()})};
+  const avant=S.items;S.items=[];sauver();rendre();toast('Liste effacée',()=>{S.items=avant;sauver();rendre()})};
 
 /* ---------- Sauvegarde .json sur l'appareil ---------- */
 const AUTO=!window.claude&&'showSaveFilePicker' in window;
