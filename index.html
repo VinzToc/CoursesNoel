@@ -34,14 +34,17 @@ nav button{flex:1;background:#ffffff1c;color:var(--creme);font-weight:600}
 nav button[aria-selected=true]{background:var(--or);color:var(--nuit)}
 .carte{background:var(--creme);border-radius:18px;padding:14px 12px;margin-bottom:12px;box-shadow:0 6px 18px #0004}
 h2{font:700 1.15rem Georgia,serif;color:var(--sapin);margin:0 0 10px}
-input{font:inherit;width:100%;min-height:44px;border:1.5px solid #c9d3cc;border-radius:12px;padding:8px 12px;background:#fff;color:var(--encre)}
-input:focus,button:focus-visible{outline:3px solid var(--or);outline-offset:1px}
+input,select{font:inherit;width:100%;min-height:44px;border:1.5px solid #c9d3cc;border-radius:12px;padding:8px 12px;background:#fff;color:var(--encre)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--or);outline-offset:1px}
 label{font-size:.82rem;color:var(--gris);display:block;margin-bottom:3px}
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pas{display:flex;gap:6px}.pas input{text-align:center;min-width:0}
 .pas button{background:var(--sapin);color:#fff;font-size:1.3rem;width:44px;flex:none;padding:0}
 .ajout{display:grid;grid-template-columns:1fr 70px auto;gap:8px}
 .principal{background:var(--sapin);color:#fff;font-weight:600}
+.ajout select{grid-column:1/-1}
+li.titre{display:flex;justify-content:space-between;gap:8px;border-bottom:2px solid var(--or);padding:16px 0 4px;font:700 1.05rem Georgia,serif;color:var(--rouge)}
+li select{margin-top:6px;width:auto;min-height:38px;padding:4px 8px;font-size:.9rem}
 .puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .puces button{background:#fff;border:1.5px dashed var(--rouge);color:var(--rouge);min-height:36px;padding:4px 10px;font-size:.88rem}
 ul{list-style:none;margin:0;padding:0}
@@ -103,6 +106,7 @@ li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
     <input id="nom" placeholder="Ajouter un produit" aria-label="Produit" maxlength="80" autocomplete="off">
     <input id="qte" value="1" inputmode="decimal" aria-label="Quantité" style="text-align:center">
     <button class="principal">Ajouter</button>
+    <select id="cat" aria-label="Catégorie"></select>
   </form>
   <div class="puces" id="puces"></div>
   <ul id="liste"></ul>
@@ -135,7 +139,11 @@ li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
 <script>
 const $=s=>document.querySelector(s);
 const CLE='courses-noel-v1';
-const SUGG=['Dinde','Foie gras','Saumon fumé','Huîtres','Champagne','Bûche','Chocolats','Clémentines','Marrons','Pain'];
+const CATS=['🥂 Apéro','🦪 Entrée','🍗 Plat','🧀 Fromage','🍰 Dessert','🍾 Boissons','📦 Autre'];
+/* la catégorie est enregistrée par son nom, sans le pictogramme */
+const NOMS=CATS.map(c=>c.slice(c.indexOf(' ')+1));
+const categorie=c=>NOMS.includes(c)?c:'Autre';
+const SUGG={'Dinde':'Plat','Foie gras':'Entrée','Saumon fumé':'Entrée','Huîtres':'Entrée','Champagne':'Boissons','Bûche':'Dessert','Chocolats':'Dessert','Clémentines':'Dessert','Marrons':'Plat','Pain':'Autre'};
 let S={personnes:6,budget:null,items:[],onglet:'prep'};
 let neuf=true; /* aucune donnée locale au démarrage */
 try{const d=JSON.parse(localStorage.getItem(CLE));if(d&&Array.isArray(d.items)){S={...S,...d};neuf=false}}catch(e){}
@@ -155,6 +163,7 @@ function bilan(){
   if(S.budget){ratio=t/S.budget;txt+=t>S.budget?` · ⚠️ budget dépassé de ${euro(t-S.budget)}`:` · reste ${euro(S.budget-t)}`}
   $('#jauge').style.width=Math.min(1,ratio)*100+'%';
   $('#etat').textContent=txt;
+  for(const e of document.querySelectorAll('[data-cat]'))e.textContent=euro(S.items.filter(i=>categorie(i.cat)===e.dataset.cat).reduce((a,i)=>a+montant(i),0));
 }
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function rendre(){
@@ -163,11 +172,19 @@ function rendre(){
   $('#prep').hidden=mag;$('#aller').hidden=mag||!S.items.length;$('#puces').hidden=mag;
   $('#titreListe').textContent=mag?'Saisissez les prix':'Liste de courses';
   $('#vide').hidden=!!S.items.length;
-  $('#puces').replaceChildren(...SUGG.filter(s=>!S.items.some(i=>i.nom.toLowerCase()===s.toLowerCase()))
-    .map(s=>el('button',{type:'button',textContent:'+ '+s,onclick:()=>ajouter(s,1)})));
-  $('#liste').replaceChildren(...S.items.map(i=>ligne(i,mag)));
+  $('#puces').replaceChildren(...Object.keys(SUGG).filter(s=>!S.items.some(i=>i.nom.toLowerCase()===s.toLowerCase()))
+    .map(s=>el('button',{type:'button',textContent:'+ '+s,onclick:()=>ajouter(s,1,SUGG[s])})));
+  $('#liste').replaceChildren(...NOMS.flatMap((c,k)=>{
+    const groupe=S.items.filter(i=>categorie(i.cat)===c);
+    if(!groupe.length)return [];
+    const titre=el('li',{className:'titre'}),somme=el('span');
+    somme.dataset.cat=c;titre.append(el('span',{textContent:CATS[k]}),somme);
+    return [titre,...groupe.map(i=>ligne(i,mag))];
+  }));
   bilan();
 }
+const choixCat=()=>CATS.map((c,k)=>el('option',{value:NOMS[k],textContent:c}));
+$('#cat').append(...choixCat());$('#cat').value='Autre';
 function champQte(i,apres){
   const q=el('input',{value:fr(i.qte),inputMode:'decimal',className:'qte',ariaLabel:'Quantité de '+i.nom});
   q.oninput=()=>{const v=nombre(q.value);if(v>0){i.qte=v;sauver();apres()}};
@@ -180,7 +197,12 @@ function ligne(i,mag){
   haut.append(el('span',{className:'nom',textContent:i.nom}));
   haut.append(el('button',{className:'suppr',textContent:'×',ariaLabel:'Supprimer '+i.nom,onclick:()=>supprimer(i)}));
   li.append(haut);
-  if(!mag){haut.insertBefore(champQte(i,bilan),haut.lastChild);return li}
+  if(!mag){
+    haut.insertBefore(champQte(i,bilan),haut.lastChild);
+    const c=el('select',{ariaLabel:'Catégorie de '+i.nom});
+    c.append(...choixCat());c.value=categorie(i.cat);
+    c.onchange=()=>{i.cat=c.value;sauver();rendre()};
+    li.append(c);return li}
   const s=el('div',{className:'saisie'}),sortie=el('output'),
     prix=el('input',{inputMode:'decimal',placeholder:'0,00',value:i.prix==null?'':(i.prix/100).toFixed(2).replace('.',','),enterKeyHint:'next'});
   const maj=()=>{sortie.textContent=i.prix==null?'—':euro(montant(i));li.className=i.prix==null?'':'pris';bilan()};
@@ -192,8 +214,8 @@ function ligne(i,mag){
   s.querySelector('.qte').style.width='100%';
   li.append(s);maj();return li;
 }
-function ajouter(nom,qte){
-  S.items.push({id:Date.now()+Math.random(),nom,qte,prix:null});sauver();rendre();
+function ajouter(nom,qte,cat){
+  S.items.push({id:Date.now()+Math.random(),nom,qte,prix:null,cat:categorie(cat)});sauver();rendre();
 }
 let minuterie;
 function toast(msg,annuler){
@@ -207,7 +229,7 @@ function supprimer(i){
   toast(i.nom+' supprimé',()=>{S.items.splice(k,0,i);sauver();rendre()});
 }
 $('#ajout').onsubmit=e=>{e.preventDefault();const n=$('#nom').value.trim();if(!n){$('#nom').focus();return}
-  ajouter(n,nombre($('#qte').value)||1);$('#nom').value='';$('#qte').value='1';$('#nom').focus()};
+  ajouter(n,nombre($('#qte').value)||1,$('#cat').value);$('#nom').value='';$('#qte').value='1';$('#nom').focus()};
 const personnes=v=>{S.personnes=Math.min(999,Math.max(1,Math.round(v)||1));$('#personnes').value=S.personnes;sauver();bilan()};
 $('#moins').onclick=()=>personnes(S.personnes-1);$('#plus').onclick=()=>personnes(S.personnes+1);
 $('#personnes').oninput=e=>{const v=nombre(e.target.value);if(v>=1){S.personnes=Math.min(999,Math.round(v));sauver();bilan()}};
@@ -231,7 +253,7 @@ function lire(texte){
   const d=JSON.parse(texte),ent=v=>Number.isFinite(v)&&v>=0?Math.round(v):null;
   if(!d||d.application!=='courses-noel'||!Array.isArray(d.items))throw new Error('format');
   return {personnes:Math.min(999,Math.max(1,ent(d.personnes)||1)),budget:ent(d.budget)||null,
-    items:d.items.filter(i=>i&&typeof i.nom==='string').map((i,k)=>({id:Date.now()+k,nom:i.nom.slice(0,80),qte:i.qte>0&&Number.isFinite(i.qte)?i.qte:1,prix:ent(i.prix)}))};
+    items:d.items.filter(i=>i&&typeof i.nom==='string').map((i,k)=>({id:Date.now()+k,nom:i.nom.slice(0,80),qte:i.qte>0&&Number.isFinite(i.qte)?i.qte:1,prix:ent(i.prix),cat:categorie(i.cat)}))};
 }
 function appliquer(d){
   S={...S,...d};$('#personnes').value=S.personnes;$('#budget').value=S.budget?fr(S.budget/100):'';sauver();rendre();
@@ -310,20 +332,27 @@ function feuille(){
   const rows=[],r=(n,c,h)=>rows.push(`<row r="${n}"${h?` ht="${h}" customHeight="1"`:''}>${c}</row>`);
   r(1,txt('A1','🎄 Courses de Noël',1),30);
   r(2,txt('A2','Liste du '+new Date().toLocaleDateString('fr-FR')));
-  r(4,['Produit','Quantité','Prix unitaire','Total','Statut'].map((h,k)=>txt('ABCDE'[k]+4,h,2)).join(''),22);
+  r(4,['Produit','Catégorie','Quantité','Prix unitaire','Total','Statut'].map((h,k)=>txt('ABCDEF'[k]+4,h,2)).join(''),22);
   let n=5;
-  for(const i of S.items){
+  const rang=i=>NOMS.indexOf(categorie(i.cat));
+  for(const i of [...S.items].sort((x,y)=>rang(x)-rang(y))){
     const ok=i.prix!=null;
-    r(n,txt('A'+n,i.nom,3)+num('B'+n,i.qte,3)+num('C'+n,ok?i.prix/100:null,4)
-      +(ok?num('D'+n,montant(i)/100,4,`ROUND(B${n}*C${n},2)`):txt('D'+n,'',4))+txt('E'+n,ok?'Acheté':'Non acheté',3));
+    r(n,txt('A'+n,i.nom,3)+txt('B'+n,categorie(i.cat),3)+num('C'+n,i.qte,3)+num('D'+n,ok?i.prix/100:null,4)
+      +(ok?num('E'+n,montant(i)/100,4,`ROUND(C${n}*D${n},2)`):txt('E'+n,'',4))+txt('F'+n,ok?'Acheté':'Non acheté',3));
     n++;
   }
   const fin=n-1,t=total()/100,lt=n+1,lp=n+2,lpp=n+3;
-  r(lt,txt('A'+lt,'TOTAL',5)+num('D'+lt,t,6,fin>=5?`SUM(D5:D${fin})`:null));
-  r(lp,txt('A'+lp,'Nombre de personnes',3)+num('D'+lp,S.personnes,3));
-  r(lpp,txt('A'+lpp,'PRIX PAR PERSONNE',5)+num('D'+lpp,Math.round(total()/S.personnes)/100,6,`ROUND(D${lt}/D${lp},2)`));
-  if(S.budget){const b=n+4;r(b,txt('A'+b,'Budget',3)+num('D'+b,S.budget/100,4));r(b+1,txt('A'+(b+1),'Reste sur le budget',3)+num('D'+(b+1),(S.budget-total())/100,4,`D${b}-D${lt}`))}
-  return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="36" customWidth="1"/><col min="2" max="2" width="11" customWidth="1"/><col min="3" max="4" width="16" customWidth="1"/><col min="5" max="5" width="14" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><mergeCells count="1"><mergeCell ref="A1:E1"/></mergeCells><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToHeight="0"/></worksheet>`;
+  r(lt,txt('A'+lt,'TOTAL',5)+num('E'+lt,t,6,fin>=5?`SUM(E5:E${fin})`:null));
+  r(lp,txt('A'+lp,'Nombre de personnes',3)+num('E'+lp,S.personnes,3));
+  r(lpp,txt('A'+lpp,'PRIX PAR PERSONNE',5)+num('E'+lpp,Math.round(total()/S.personnes)/100,6,`ROUND(E${lt}/E${lp},2)`));
+  let m=lpp+1;
+  if(S.budget){r(m,txt('A'+m,'Budget',3)+num('E'+m,S.budget/100,4));r(m+1,txt('A'+(m+1),'Reste sur le budget',3)+num('E'+(m+1),(S.budget-total())/100,4,`E${m}-E${lt}`));m+=2}
+  m++;r(m,txt('A'+m,'Total par catégorie',2)+txt('B'+m,'Montant',2));
+  for(const c of NOMS){
+    const g=S.items.filter(i=>categorie(i.cat)===c);if(!g.length)continue;
+    m++;r(m,txt('A'+m,c,3)+num('B'+m,g.reduce((x,i)=>x+montant(i),0)/100,4,`SUMIF(B5:B${fin},A${m},E5:E${fin})`));
+  }
+  return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="36" customWidth="1"/><col min="2" max="2" width="14" customWidth="1"/><col min="3" max="3" width="11" customWidth="1"/><col min="4" max="5" width="16" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><mergeCells count="1"><mergeCell ref="A1:F1"/></mergeCells><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToHeight="0"/></worksheet>`;
 }
 function xlsx(){
   const M='http://schemas.openxmlformats.org/',R=M+'officeDocument/2006/relationships',T='application/vnd.openxmlformats-officedocument.spreadsheetml.';
