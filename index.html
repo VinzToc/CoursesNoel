@@ -107,6 +107,23 @@ li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
   </div>
 </div>
 
+<div class="carte" id="sheets" hidden>
+  <h2>📗 Google Sheets</h2>
+  <p id="infoSheets" class="info" aria-live="polite"></p>
+  <form class="actions" id="formSheets">
+    <div><label for="gsUrl">Adresse de l’application Web (se termine par /exec)</label><input id="gsUrl" type="url" autocomplete="off"></div>
+    <div><label for="gsCle">Clé affichée par le script</label><input id="gsCle" type="password" autocomplete="off"></div>
+    <button class="principal">Connecter</button>
+    <a href="https://github.com/VinzToc/CoursesNoel#google-sheets" target="_blank" rel="noopener">Comment l’obtenir ?</a>
+  </form>
+  <div class="actions">
+    <button class="principal" id="gsSync">Synchroniser maintenant</button>
+    <button class="export" id="gsGarder">Garder la liste de cet appareil</button>
+    <button class="export" id="gsPrendre">Prendre la liste du Google Sheets</button>
+    <button class="secondaire" id="gsCouper">Déconnecter</button>
+  </div>
+</div>
+
 <div class="carte">
   <h2>💾 Sauvegarde .json</h2>
   <p id="infoFichier" class="info" aria-live="polite"></p>
@@ -137,7 +154,7 @@ const SUGG={'Dinde':'Plat','Foie gras':'Entrée','Saumon fumé':'Entrée','Huît
 let S={personnes:6,budget:null,items:[]};
 let neuf=true; /* aucune donnée locale au démarrage */
 try{const d=JSON.parse(localStorage.getItem(CLE));if(d&&Array.isArray(d.items)){S={...S,...d};neuf=false}}catch(e){}
-const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}planifier()};
+const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}planifier();marquer()};
 const euro=c=>(c/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 /* accepte "3,50", "3.50", "1 234,5 €" ; renvoie null si vide ou invalide */
 const nombre=t=>{t=String(t).replace(/[\s€]/g,'').replace(',','.');return /^(\d+\.?\d*|\.\d+)$/.test(t)?+t:null};
@@ -295,12 +312,90 @@ $('#choix').onchange=async e=>{
   try{reprendre(lire(await f.text()))}catch(err){toast('Ce fichier n’est pas une sauvegarde valide')}
 };
 $('#telecharger').onclick=()=>enregistrer(new Blob([enJson()],{type:'application/json'}),'courses-noel.json','Copie .json prête');
+/* ---------- Google Sheets (l'adresse et la clé restent sur cet appareil) ---------- */
+const CLE_GS='courses-noel-sheets';
+const URL_GS=/^https:\/\/script\.google\.com\/.+\/exec$/;
+let gs=null,conflit=null,recu=false,modifs=0,minuterieGs,chaine=Promise.resolve();
+try{gs=JSON.parse(localStorage.getItem(CLE_GS))}catch(e){}
+const noterGs=()=>{try{gs?localStorage.setItem(CLE_GS,JSON.stringify(gs)):localStorage.removeItem(CLE_GS)}catch(e){}};
+const donnees=(d=S)=>({personnes:d.personnes,budget:d.budget,items:d.items.map(i=>({cat:categorie(i.cat),nom:i.nom,qte:i.qte,prix:i.prix}))});
+const distant=d=>lire(JSON.stringify({...d,application:'courses-noel'}));
+function etatSheets(msg){
+  $('#formSheets').hidden=!!gs;
+  $('#gsSync').hidden=!gs||!!conflit;$('#gsCouper').hidden=!gs;
+  $('#gsGarder').hidden=$('#gsPrendre').hidden=!conflit;
+  $('#infoSheets').textContent=msg||(!gs?'Reliez votre classeur pour y enregistrer la liste.'
+    :conflit?'⚠️ La liste de cet appareil et celle du classeur sont différentes. Laquelle garder ?'
+    :gs.sale?'⏳ Modifications en attente d’envoi.'
+    :gs.heure?'✅ Synchronisé à '+gs.heure+'.':'Connexion en cours…');
+}
+async function appel(corps){
+  /* sans en-tête Content-Type, pour éviter la requête préalable CORS qu'Apps Script refuse */
+  const r=await fetch(gs.url,{method:'POST',body:JSON.stringify({...corps,cle:gs.cle}),signal:AbortSignal.timeout(30000)});
+  const j=await r.json();
+  if(!j.ok&&!j.conflit)throw new Error(j.erreur);
+  return j;
+}
+function reussi(version){gs.base=version;gs.heure=new Date().toLocaleTimeString('fr-FR');noterGs()}
+function recevoir(j){
+  recu=true;appliquer(distant(j.donnees));recu=false;
+  gs.sale=false;conflit=null;reussi(j.version);
+}
+const identiques=d=>JSON.stringify(donnees())===JSON.stringify(donnees(distant(d)));
+async function echanger(){
+  if(!gs||conflit)return;
+  const cible=gs,debut=modifs;
+  let j=gs.sale&&gs.base?await appel({action:'ecrire',base:gs.base,donnees:donnees()}):await appel({action:'lire'});
+  if(gs!==cible)return; /* déconnecté pendant l'échange */
+  if(!gs.base){ /* première connexion */
+    if(identiques(j.donnees)){gs.sale=false;reussi(j.version)}
+    else if(!j.donnees.items.length&&S.items.length){gs.base=j.version;gs.sale=true;return echanger()}
+    else if(!S.items.length)recevoir(j);
+    else conflit=j;
+  }else if(j.conflit){
+    if(identiques(j.donnees)){gs.sale=false;reussi(j.version)}else conflit=j;
+  }else if(gs.sale){ /* écriture acceptée */
+    gs.sale=modifs!==debut;reussi(j.version);if(gs.sale)marquer();
+  }else if(j.version!==gs.base){
+    if(modifs!==debut)conflit=j;
+    else if(document.activeElement?.closest('#liste')){differer(5000);return}
+    else recevoir(j);
+  }else reussi(j.version);
+}
+function synchroniser(){
+  clearTimeout(minuterieGs);
+  chaine=chaine.then(echanger).then(()=>etatSheets()).catch(e=>etatSheets(
+    e.message==='cle'?'⚠️ Clé refusée. Déconnectez puis saisissez-la à nouveau.'
+    :'⚠️ Classeur injoignable. La liste reste sur cet appareil ; nouvel essai à la prochaine modification.'));
+}
+function differer(ms){clearTimeout(minuterieGs);minuterieGs=setTimeout(synchroniser,ms)}
+function marquer(){
+  if(!gs||recu)return;
+  modifs++;gs.sale=true;noterGs();etatSheets();differer(1500);
+}
+$('#formSheets').onsubmit=e=>{e.preventDefault();
+  const url=$('#gsUrl').value.trim(),cle=$('#gsCle').value.trim();
+  if(!URL_GS.test(url)||!cle){toast('Vérifiez l’adresse (…/exec) et la clé');return}
+  gs={url,cle,base:null,sale:false};noterGs();$('#gsCle').value='';etatSheets();synchroniser();
+};
+$('#gsSync').onclick=synchroniser;
+$('#gsCouper').onclick=()=>{gs=null;conflit=null;noterGs();etatSheets()};
+$('#gsGarder').onclick=()=>{gs.base=conflit.version;gs.sale=true;conflit=null;noterGs();etatSheets();synchroniser()};
+$('#gsPrendre').onclick=()=>{const avant=donnees(),j=conflit;recevoir(j);etatSheets();toast('Liste du classeur chargée',()=>appliquer(distant(avant)))};
+addEventListener('online',synchroniser);
+addEventListener('visibilitychange',()=>{if(!document.hidden||gs?.sale)synchroniser()});
+function demarrerSheets(){
+  if(window.claude)return; /* la page d'essai ne peut pas joindre Google */
+  $('#sheets').hidden=false;etatSheets();synchroniser();
+}
+
 async function demarrer(){
   if(AUTO){try{
     const h=await base('readonly',s=>s.get('fichier'));
     if(h){fichierLie=h;actif=await h.queryPermission({mode:'readwrite'})==='granted';if(actif)await reprendreFichier()}
   }catch(e){}}
   etatFichier();
+  demarrerSheets();
 }
 
 /* ---------- Export XLSX (sans dépendance : XML + zip non compressé) ---------- */
