@@ -5,12 +5,8 @@ Application web installable (PWA) : total des courses de Noël et prix par perso
 ## Vos données
 Elles restent sur votre appareil, sauf si vous reliez un classeur Google Sheets (facultatif, voir plus bas).
 
-| Navigateur | Enregistrement |
-|---|---|
-| Chrome / Edge (ordinateur, Android récent) | automatique dans un fichier `courses-noel.json` que vous créez dans l'application |
-| Safari (iPhone), Firefox | automatique dans le stockage du navigateur ; copie `.json` à télécharger à la main |
-
-Après une fermeture, le navigateur peut redemander l'autorisation d'écrire : toucher « Réactiver l'enregistrement automatique ».
+La liste est enregistrée automatiquement dans le navigateur, et dans le classeur Google Sheets s’il est relié.
+Une copie de secours `.json` peut être téléchargée puis reprise à la main.
 
 ## Google Sheets
 1. Ouvrir le classeur, puis **Extensions > Apps Script**.

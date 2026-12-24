@@ -18,6 +18,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1d6a4
 .ampoule{animation:clign 1.8s infinite alternate}.ampoule:nth-of-type(2n){animation-delay:.6s}.ampoule:nth-of-type(3n){animation-delay:1.2s}
 @keyframes clign{from{opacity:1}to{opacity:.35}}
 h1{font:700 2rem/1.1 Georgia,serif;color:var(--creme);text-align:center;margin:4px 0 2px}
+.logo{display:block;margin:2px auto 0}
 h1 span{color:var(--or)}
 .sous{color:#cfe3d8;text-align:center;margin:0 0 14px;font-size:.92rem}
 .reglages{margin-top:14px}
@@ -73,7 +74,8 @@ li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
 <canvas id="neige" aria-hidden="true"></canvas>
 <div class="page">
 <svg class="guirlande" viewBox="0 0 600 42" preserveAspectRatio="none" aria-hidden="true"></svg>
-<h1>🎄 Courses de <span>Noël</span></h1>
+<img class="logo" src="icons/logo.png" alt="" width="104" height="104">
+<h1>Courses de <span>Noël</span></h1>
 <p class="sous">Le total et la part de chacun, en direct</p>
 
 <section class="bilan" aria-live="polite">
@@ -125,11 +127,8 @@ li.pris{background:linear-gradient(90deg,#14533c14,transparent)}
 </div>
 
 <div class="carte">
-  <h2>💾 Sauvegarde .json</h2>
-  <p id="infoFichier" class="info" aria-live="polite"></p>
+  <h2>💾 Copie de secours .json</h2>
   <div class="actions">
-    <button class="principal" id="lier" hidden>Créer mon fichier de sauvegarde</button>
-    <button class="export" id="reactiver" hidden>Réactiver l’enregistrement automatique</button>
     <button class="secondaire" id="telecharger">Télécharger une copie .json</button>
     <button class="secondaire" id="ouvrir">Reprendre une sauvegarde .json</button>
     <input type="file" id="choix" accept=".json,application/json" hidden>
@@ -152,9 +151,8 @@ const NOMS=CATS.map(c=>c.slice(c.indexOf(' ')+1));
 const categorie=c=>NOMS.includes(c)?c:'Autre';
 const SUGG={'Dinde':'Plat','Foie gras':'Entrée','Saumon fumé':'Entrée','Huîtres':'Entrée','Champagne':'Boissons','Bûche':'Dessert','Chocolats':'Dessert','Clémentines':'Dessert','Marrons':'Plat','Pain':'Autre'};
 let S={personnes:6,budget:null,items:[]};
-let neuf=true; /* aucune donnée locale au démarrage */
-try{const d=JSON.parse(localStorage.getItem(CLE));if(d&&Array.isArray(d.items)){S={...S,...d};neuf=false}}catch(e){}
-const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}planifier();marquer()};
+try{const d=JSON.parse(localStorage.getItem(CLE));if(d&&Array.isArray(d.items)){S={...S,...d}}}catch(e){}
+const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}marquer()};
 const euro=c=>(c/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 /* accepte "3,50", "3.50", "1 234,5 €" ; renvoie null si vide ou invalide */
 const nombre=t=>{t=String(t).replace(/[\s€]/g,'').replace(',','.');return /^(\d+\.?\d*|\.\d+)$/.test(t)?+t:null};
@@ -239,10 +237,7 @@ $('#raz').onclick=()=>{const b=$('#raz');
   clearTimeout(armer);armer=null;b.textContent='Nouvelle liste';
   const avant=S.items;S.items=[];sauver();rendre();toast('Liste effacée',()=>{S.items=avant;sauver();rendre()})};
 
-/* ---------- Sauvegarde .json sur l'appareil ---------- */
-const AUTO=!window.claude&&'showSaveFilePicker' in window;
-const TYPES=[{description:'Sauvegarde JSON',accept:{'application/json':['.json']}}];
-let fichierLie=null,actif=false,attente,file=Promise.resolve(),dernier='';
+/* ---------- Copie de secours .json ---------- */
 const enJson=()=>JSON.stringify({application:'courses-noel',version:1,personnes:S.personnes,budget:S.budget,items:S.items},null,2);
 /* prix et budget en centimes ; on ne garde que des valeurs valides */
 function lire(texte){
@@ -254,59 +249,11 @@ function lire(texte){
 function appliquer(d){
   S={...S,...d};$('#personnes').value=S.personnes;$('#budget').value=S.budget?fr(S.budget/100):'';sauver();rendre();
 }
-function etatFichier(msg){
-  $('#lier').hidden=!AUTO;$('#reactiver').hidden=!(fichierLie&&!actif);
-  $('#lier').textContent=fichierLie?'Changer de fichier de sauvegarde':'Créer mon fichier de sauvegarde';
-  $('#infoFichier').textContent=msg||(actif?`✅ Enregistrement automatique dans « ${fichierLie.name} »${dernier?' à '+dernier:''}.`
-    :fichierLie?`⏸️ « ${fichierLie.name} » attend votre autorisation.`
-    :AUTO?'Créez un fichier : il sera mis à jour à chaque modification.'
-    :'Ce navigateur ne permet pas la mise à jour automatique d’un fichier. La liste reste enregistrée sur cet appareil ; téléchargez une copie .json pour la conserver.');
-}
-function ecrire(){
-  clearTimeout(attente);attente=null;
-  if(!actif)return;
-  file=file.then(async()=>{
-    const w=await fichierLie.createWritable();await w.write(enJson());await w.close();
-    dernier=new Date().toLocaleTimeString('fr-FR');etatFichier();
-  }).catch(()=>{actif=false;etatFichier('⚠️ Écriture impossible dans le fichier. Réactivez ou choisissez-en un autre.')});
-}
-function planifier(){if(actif){clearTimeout(attente);attente=setTimeout(ecrire,400)}}
-addEventListener('visibilitychange',()=>{if(document.hidden&&attente)ecrire()});
-/* le lien vers le fichier est conservé dans IndexedDB */
-const base=(mode,action)=>new Promise((ok,ko)=>{const o=indexedDB.open('courses-noel',1);
-  o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>ko(o.error);
-  o.onsuccess=()=>{const t=o.result.transaction('k',mode),r=action(t.objectStore('k'));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onerror=()=>ko(t.error)}});
-async function lier(h){
-  fichierLie=h;actif=true;dernier='';
-  try{await base('readwrite',s=>s.put(h,'fichier'))}catch(e){}
-  ecrire();etatFichier();
-}
-async function reprendreFichier(){
-  if(neuf){try{const t=await(await fichierLie.getFile()).text();if(t){appliquer(lire(t));neuf=false}}catch(e){actif=false;etatFichier('⚠️ Fichier illisible : il n’a pas été modifié.');return}}
-  ecrire();etatFichier();
-}
-$('#lier').onclick=async()=>{
-  try{await lier(await showSaveFilePicker({suggestedName:'courses-noel.json',types:TYPES}))}catch(e){if(e.name!=='AbortError')toast('Impossible de créer le fichier')}
-};
-$('#reactiver').onclick=async()=>{
-  if(await fichierLie.requestPermission({mode:'readwrite'})==='granted'){actif=true;await reprendreFichier()}
-};
-function reprendre(d,h){
+function reprendre(d){
   const avant={personnes:S.personnes,budget:S.budget,items:S.items};
-  actif=false;appliquer(d);
-  toast('Sauvegarde reprise',()=>appliquer(avant));
-  etatFichier();
+  appliquer(d);toast('Sauvegarde reprise',()=>appliquer(avant));
 }
-$('#ouvrir').onclick=async()=>{
-  if(!AUTO){$('#choix').click();return}
-  try{
-    const[h]=await showOpenFilePicker({types:TYPES});
-    const d=lire(await(await h.getFile()).text());
-    const ok=await h.requestPermission({mode:'readwrite'})==='granted';
-    reprendre(d);
-    if(ok)await lier(h);
-  }catch(e){if(e.name!=='AbortError')toast('Ce fichier n’est pas une sauvegarde valide')}
-};
+$('#ouvrir').onclick=()=>$('#choix').click();
 $('#choix').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{reprendre(lire(await f.text()))}catch(err){toast('Ce fichier n’est pas une sauvegarde valide')}
@@ -389,12 +336,9 @@ function demarrerSheets(){
   $('#sheets').hidden=false;etatSheets();synchroniser();
 }
 
-async function demarrer(){
-  if(AUTO){try{
-    const h=await base('readonly',s=>s.get('fichier'));
-    if(h){fichierLie=h;actif=await h.queryPermission({mode:'readwrite'})==='granted';if(actif)await reprendreFichier()}
-  }catch(e){}}
-  etatFichier();
+function demarrer(){
+  /* abandonne l’ancien lien vers un fichier de sauvegarde automatique */
+  try{indexedDB.deleteDatabase('courses-noel')}catch(e){}
   demarrerSheets();
 }
 
