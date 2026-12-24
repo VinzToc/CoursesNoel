@@ -67,7 +67,8 @@ function ecrireDonnees(d) {
   if (anciennes > 0) f.getRange(2, 1, anciennes, 5).clearContent();
   if (lignes.length) {
     f.getRange(2, 1, lignes.length, 4).setValues(lignes);
-    f.getRange(2, 5, lignes.length, 1).setFormulaR1C1('=IF(RC[-1]="","",RC[-2]*RC[-1])');
+    // Aucune virgule dans la formule : elle reste valable avec un classeur réglé en français.
+    f.getRange(2, 5, lignes.length, 1).setFormulasR1C1(lignes.map(l => [l[3] === '' ? '' : '=RC[-2]*RC[-1]']));
   }
   r.getRange('B1').setValue(Number(d.personnes) || 1);
   r.getRange('B2').setValue(d.budget ? d.budget / 100 : '');
